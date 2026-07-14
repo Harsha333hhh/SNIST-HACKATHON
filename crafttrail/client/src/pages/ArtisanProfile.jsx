@@ -7,6 +7,7 @@ import BookingPanel from '../components/BookingPanel.jsx';
 import WhatsAppSim from '../components/WhatsAppSim.jsx';
 import RagChatbot from '../components/RagChatbot.jsx';
 import ArtisanImageUpload from '../components/ArtisanImageUpload.jsx';
+import NavigateButton from '../components/NavigateButton.jsx';
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import { inr, shortDate } from '../lib/format.js';
@@ -93,27 +94,34 @@ export default function ArtisanProfile() {
               <span className="ph__langs">{a.languages.join(', ')}</span>
             </div>
 
-            {/* Save & Visited actions */}
-            {user && (
-              <div className="ph__actions">
-                <button
-                  className={`ph__action-btn ${saved ? 'is-saved' : ''}`}
-                  onClick={toggleSave}
-                  disabled={actBusy}
-                  title={saved ? 'Remove from saved' : 'Save this artisan'}
-                >
-                  {saved ? '🔖 Saved' : '🔖 Save'}
-                </button>
-                <button
-                  className={`ph__action-btn ${visited ? 'is-visited' : ''}`}
-                  onClick={markVisited}
-                  disabled={actBusy || visited}
-                  title={visited ? 'Already marked as visited' : 'Mark as visited'}
-                >
-                  {visited ? '✅ Visited' : '📍 Mark Visited'}
-                </button>
-              </div>
-            )}
+            {/* Save, Visited & Navigate actions */}
+            <div className="ph__actions">
+              {user && (
+                <>
+                  <button
+                    className={`ph__action-btn ${saved ? 'is-saved' : ''}`}
+                    onClick={toggleSave}
+                    disabled={actBusy}
+                    title={saved ? 'Remove from saved' : 'Save this artisan'}
+                  >
+                    {saved ? '🔖 Saved' : '🔖 Save'}
+                  </button>
+                  <button
+                    className={`ph__action-btn ${visited ? 'is-visited' : ''}`}
+                    onClick={markVisited}
+                    disabled={actBusy || visited}
+                    title={visited ? 'Already marked as visited' : 'Mark as visited'}
+                  >
+                    {visited ? '✅ Visited' : '📍 Mark Visited'}
+                  </button>
+                </>
+              )}
+              <NavigateButton
+                lat={a.location?.coordinates?.[1]}
+                lng={a.location?.coordinates?.[0]}
+                label="🧭 Directions"
+              />
+            </div>
           </header>
 
           <p className="ph__bio">{a.bio}</p>

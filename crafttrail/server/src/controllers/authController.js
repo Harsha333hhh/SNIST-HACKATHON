@@ -17,8 +17,7 @@ export async function register(req, res, next) {
       return res.status(400).json({ error: 'Password needs at least 8 characters' });
     }
 
-    const passwordHash = await bcrypt.hash(password, 10);
-    const user = await User.create({ name, email, passwordHash, role: 'tourist' });
+    const user = await User.create({ name, email, password, role: 'user' });
     res.status(201).json({ token: sign(user._id), user: user.toPublic() });
   } catch (err) {
     if (err.code === 11000) {
@@ -38,7 +37,7 @@ export async function login(req, res, next) {
     const { email, password } = req.body;
     if (!email || !password) return res.status(400).json({ error: 'Email and password are required' });
 
-    const user = await User.findOne({ email: email.toLowerCase() }).select('+passwordHash');
+    const user = await User.findOne({ email: email.toLowerCase() }).select('+password');
     const ok = user && (await user.comparePassword(password));
     if (!ok) return res.status(401).json({ error: 'Email or password is incorrect' });
 
@@ -80,7 +79,6 @@ export async function myBookings(req, res, next) {
       upcoming: bookings.filter((b) => b.status !== 'COMPLETED' && b.status !== 'CANCELLED' && b.date >= now),
       past: bookings.filter((b) => b.status === 'COMPLETED'),
       cancelled: bookings.filter((b) => b.status === 'CANCELLED'),
-      // "Places visited" is derived, not a second store that can drift
       visited: bookings
         .filter((b) => b.status === 'COMPLETED' && b.artisan)
         .map((b) => ({

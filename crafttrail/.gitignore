@@ -1,0 +1,41 @@
+# Node modules
+node_modules/
+client/node_modules/
+server/node_modules/
+rag/venv/
+
+# Build outputs
+client/dist/
+
+# Local env files
+.env
+**/.env
+
+# Uploads and runtime data
+server/uploads/
+**/uploads/
+
+# OS files
+.DS_Store
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Vite cache
+**/.vite/
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Database files
+*.sqlite3
+
+# IDE
+.vscode/
+.idea/
+
+# Mac
+*.swp

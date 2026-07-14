@@ -1,59 +1,88 @@
+// server/src/models/User.js
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 
-/**
- * Two roles only.
- *
- *  tourist -- books visits, saves interests, leaves reviews
- *  admin   -- state tourism officer. Enters artisan records that NGOs and
- *             cluster offices have collected on paper.
- *
- * There is deliberately no `artisan` role. Artisans never sign in. That is the
- * whole premise of the WhatsApp-first availability model: a 55-year-old block
- * printer in Bagru is not going to manage a dashboard, so we do not build one
- * and then pretend they will.
- */
 const userSchema = new mongoose.Schema(
   {
-    name: { type: String, required: true, trim: true },
-    email: { type: String, required: true, unique: true, lowercase: true, trim: true, index: true },
-    passwordHash: { type: String, required: true, select: false },
-    role: { type: String, enum: ['tourist', 'admin'], default: 'tourist' },
-
-    interests: { type: [String], default: [] },
-    homeCity: {
-      name: String,
-      lat: Number,
-      lng: Number,
-      state: String,
+    name: {
+      type: String,
+      required: true,
+      trim: true,
     },
-    savedArtisans:  [{ type: mongoose.Schema.Types.ObjectId, ref: 'Artisan' }],
-    visitedArtisans: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Artisan' }],
-    // appearance is persisted so the choice survives a device change
-    prefs: {
-      theme: { type: String, default: 'clay' },
-      typeface: { type: String, default: 'classic' },
+    email: {
+      type: String,
+      required: true,
+      unique: true,
+      lowercase: true,
+      trim: true,
+    },
+    password: {
+      type: String,
+      // Not required — Google-authenticated users have no password.
+      // Enforced conditionally below instead of at the schema level.
+    },
+    provider: {
+      type: String,
+      enum: ['local', 'google'],
+      default: 'local',
+    },
+    googleId: {
+      type: String,
+      default: null,
+    },
+    avatar: {
+      type: String,
+      default: null,
+    },
+    role: {
+      type: String,
+      enum: ['user', 'admin'],
+      default: 'user',
     },
   },
   { timestamps: true }
 );
 
-userSchema.methods.comparePassword = function (plain) {
-  return bcrypt.compare(plain, this.passwordHash);
+// Password is required only for local (email/password) accounts.
+userSchema.pre('validate', function (next) {
+  if (this.provider === 'local' && !this.password) {
+    this.invalidate('password', 'Password is required for email sign-up.');
+  }
+  next();
+});
+
+// Hash password before saving, but only if it's set and was modified.
+userSchema.pre('save', async function (next) {
+  if (!this.isModified('password') || !this.password) return next();
+  this.password = await bcrypt.hash(this.password, 10);
+  next();
+});
+
+userSchema.methods.comparePassword = function (candidate) {
+  if (!this.password) return Promise.resolve(false); // Google-only account, no password to check
+  return bcrypt.compare(candidate, this.password);
 };
 
+// Never send the hash to the client.
+userSchema.methods.toJSON = function () {
+  const obj = this.toObject();
+  delete obj.password;
+  return obj;
+};
+
+// Public representation of user (for API responses)
 userSchema.methods.toPublic = function () {
   return {
-    id: this._id,
+    _id: this._id,
     name: this.name,
     email: this.email,
+    avatar: this.avatar,
     role: this.role,
-    interests: this.interests,
-    homeCity: this.homeCity,
-    savedArtisans: this.savedArtisans,
-    visitedArtisans: this.visitedArtisans,
-    prefs: this.prefs,
+    provider: this.provider,
+    createdAt: this.createdAt,
+    updatedAt: this.updatedAt,
   };
 };
 
-export default mongoose.model('User', userSchema);
+const User = mongoose.model('User', userSchema);
+export default User;

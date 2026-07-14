@@ -1180,7 +1180,7 @@ async function run() {
   console.log(`[seed] ${REAL_ARTISANS.length} hand-written artisans (1 deliberately fails Tier 1)`);
 
   // ---- Dataset-backed artisans from the uploaded craft file ----
-  const datasetPath = path.resolve(fileURLToPath(new URL('../../rag/data/Final_Dataset_Craft.txt', import.meta.url)));
+  const datasetPath = path.resolve(fileURLToPath(new URL('../../../rag/data/Final_Dataset_Craft.txt', import.meta.url)));
   const datasetRows = parseCraftDatasetRows(datasetPath);
   const datasetSeeds = buildDatasetArtisanSeeds(datasetRows);
   if (datasetSeeds.length) {
